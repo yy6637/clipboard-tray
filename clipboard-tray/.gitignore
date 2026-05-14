@@ -1,0 +1,26 @@
+# ClipTray - Python剪贴板工具
+
+# 数据目录
+data/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Mac 系统文件
+.DS_Store
+*.app
+
+# Windows 系统文件
+*.exe
+*.dll
+*.pdb
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

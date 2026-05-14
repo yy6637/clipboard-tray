@@ -1,157 +1,175 @@
-# 番茄时钟 - Pomodoro Timer
+# 剪贴板工具 - ClipTray
 
 ## 1. Project Overview
 
-- **Project Name**: Pomodoro Timer (番茄时钟)
-- **Project Type**: 轻量级桌面 Web 应用
-- **Core Functionality**: 简洁高效的番茄工作法计时器，支持工作/休息轮替，含计时提醒和统计
-- **Target Users**: 需要专注工作/学习的用户
+- **Project Name**: ClipTray (轻量级剪贴板管理工具)
+- **Project Type**: 桌面端小工具
+- **Core Functionality**: 监控并保存剪贴板历史，支持快速搜索和一键粘贴，提升工作效率
+- **Target Users**: 需要频繁复制粘贴的办公用户、开发者
 
 ## 2. UI/UX Specification
 
 ### Layout Structure
 
-- **Single Window Model**: 单窗口设计，窗口尺寸 380x520px (可调整)
+- **Window Model**: 单窗口 + 系统托盘
+  - 主窗口: 320x480px，可调整大小，最小 280x400px
+  - 托盘图标: 常驻后台，右键菜单快捷操作
 - **Layout Areas**:
-  - 顶部：模式切换标签页 (工作/短休息/长休息)
-  - 中部：主计时器显示区域
-  - 底部：控制按钮区域
-  - 侧边：统计面板 (可收起)
+  - 顶部: 搜索框 + 设置按钮
+  - 中部: 剪贴板历史列表 (可滚动)
+  - 底部: 状态栏 (记录数量、内存占用)
 
 ### Visual Design
 
 **Color Palette**:
-- Primary Background: `#1a1a2e` (深靛蓝)
-- Secondary Background: `#16213e` (深海蓝)
-- Card Background: `#0f3460` (深蓝)
-- Accent (Work Mode): `#e94560` (珊瑚红)
-- Accent (Short Break): `#0f9b6e` (薄荷绿)
-- Accent (Long Break): `#5b6ee1` (天空蓝)
-- Text Primary: `#eaeaea` (浅灰白)
-- Text Secondary: `#8b8b9a` (灰色)
-- Timer Text: `#ffffff` (纯白)
+- Background Primary: `#0d1117` (深墨色)
+- Background Secondary: `#161b22` (卡片背景)
+- Background Tertiary: `#21262d` (悬停态)
+- Accent Primary: `#58a6ff` (蓝色高亮)
+- Accent Success: `#3fb950` (绿色 - 固定项)
+- Text Primary: `#e6edf3` (主文字)
+- Text Secondary: `#8b949e` (次要文字)
+- Border: `#30363d` (边框)
+- Danger: `#f85149` (删除按钮)
 
 **Typography**:
-- Font Family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
-- Timer Display: 72px, font-weight: 700
-- Mode Labels: 14px, font-weight: 600
-- Button Text: 16px, font-weight: 500
+- Font Family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+- Search Input: 14px, font-weight: 400
+- List Item Title: 13px, font-weight: 500
+- List Item Preview: 12px, font-weight: 400
+- Timestamp: 11px, font-weight: 400
 
 **Spacing System**:
-- Container Padding: 24px
-- Element Gap: 16px
-- Button Padding: 12px 32px
-- Border Radius: 12px (cards), 50% (circular buttons)
+- Container Padding: 12px
+- Item Padding: 10px 12px
+- Item Gap: 6px
+- Border Radius: 8px (cards), 6px (inputs)
 
 **Visual Effects**:
-- Card Shadow: 0 8px 32px rgba(0, 0, 0, 0.3)
-- Progress Ring: SVG circular progress with gradient stroke
-- Button Hover: scale(1.05) with 0.2s ease transition
-- Mode Switch: smooth color transition 0.3s
-- Timer Pulse: subtle scale animation when running
+- Card Hover: background 变化到 tertiary，0.15s ease
+- Fixed Item: 左侧 3px 绿色边框
+- New Item: 淡入动画 0.2s
+- Scroll: 自定义滚动条样式
+- Clear Button: 显示确认二次确认
 
 ### Components
 
-**1. Mode Tabs (模式切换)**
-- 三个选项：工作 (25min) | 短休息 (5min) | 长休息 (15min)
-- States: default (opacity 0.6), active (opacity 1, underline indicator)
-- 点击切换模式，显示对应时间和颜色主题
+**1. Search Bar (搜索框)**
+- 图标 + 输入框 + 清空按钮
+- Placeholder: "搜索剪贴板记录..."
+- 实时过滤，区分中英文
+- States: default, focused (蓝色边框)
 
-**2. Timer Display (计时器显示)**
-- 大号数字显示 MM:SS 格式
-- 圆形进度环svg动态显示剩余时间比例
-- 中心显示当前模式名称
-- 下方显示当前番茄数 (已完成: ●●●○)
+**2. History List (历史列表)**
+- 每条记录显示:
+  - 内容预览 (最多2行，超出省略)
+  - 内容类型图标 (文本/图片/文件)
+  - 时间戳 (相对时间: 刚刚/3分钟前/昨天)
+  - 操作按钮 (复制/固定/删除)
+- States: default, hover (显示操作按钮), fixed (固定项置顶)
+- 支持点击复制，双击直接粘贴
+- 最多保存 500 条记录
 
-**3. Control Buttons (控制按钮)**
-- 主按钮: 开始/暂停 (Toggle)
-- 次按钮: 重置 (Reset)
-- 主按钮尺寸较大(56px圆形)，次按钮较小(44px圆形)
-- States: default, hover (放大), active (按下态), disabled
+**3. Settings Panel (设置面板)**
+- 弹出式浮层
+- 选项:
+  - 开启/关闭自动启动
+  - 记录数量上限 (100/300/500)
+  - 清除历史按钮
+  - 关于/版本信息
 
-**4. Stats Panel (统计面板)**
-- 可展开/收起的侧边面板
-- 显示: 今日番茄数、本周番茄数、总专注时间
-- 饼图显示工作/休息时间比例
+**4. Status Bar (状态栏)**
+- 显示: "共 X 条记录"
+- 悬停显示内存占用
 
-**5. Notification Toast (通知提示)**
-- 计时结束时弹出系统通知
-- 同时播放提示音 (可选)
-- 显示"时间到！"和当前完成状态
+**5. System Tray (系统托盘)**
+- 图标: 剪贴板图标
+- 左键: 显示/隐藏主窗口
+- 右键菜单:
+  - 显示窗口
+  - 清除历史
+  - 退出
 
 ## 3. Functionality Specification
 
 ### Core Features
 
-1. **倒计时功能**
-   - 工作模式: 25分钟
-   - 短休息: 5分钟
-   - 长休息: 15分钟
-   - 精确到秒的倒计时
-   - 页面显示时自动继续计时 (基于开始时间戳)
+1. **剪贴板监控**
+   - 实时监听系统剪贴板变化
+   - 支持文本内容检测
+   - 去重: 连续相同内容不重复记录
+   - 自动排除空白内容
 
-2. **模式切换**
-   - 点击tab切换模式
-   - 切换时重置当前计时器
-   - 自动切换到下一模式 (可选)
+2. **历史管理**
+   - 本地存储 (SQLite 或 JSON 文件)
+   - 限制最大记录数 (默认300)
+   - 超出自动删除最旧记录
+   - 固定项不受自动删除影响
 
-3. **开始/暂停/重置**
-   - 开始: 从设定时间开始倒计时
-   - 暂停: 暂停当前计时，可继续
-   - 重置: 回到当前模式的初始时间
+3. **快速操作**
+   - 单击复制到剪贴板
+   - 双击直接粘贴到上一个活动窗口 (模拟 Ctrl+V)
+   - 快捷键支持 (可选)
 
-4. **桌面通知**
-   - 使用 Web Notifications API
-   - 计时结束时发送系统通知
-   - 通知包含: 模式名称、提示文本
-   - 需要用户授权通知权限
+4. **搜索功能**
+   - 实时模糊搜索
+   - 区分大小写可选
 
-5. **番茄计数**
-   - 每完成一个工作周期，番茄数+1
-   - 每4个番茄后提示长休息
-   - 显示当前周期的番茄进度 (最多4个)
+5. **数据持久化**
+   - 存储位置: 用户数据目录
+   - 格式: JSON 文件 (轻量级)
+   - 内容: 内容、时间戳、是否固定
 
-6. **数据持久化**
-   - localStorage 保存:
-     - 今日番茄数
-     - 本周番茄数 (按日期分)
-     - 总专注时间 (分钟)
-     - 用户设置 (通知开关等)
+6. **系统集成**
+   - 系统托盘常驻
+   - 开机自启动 (可选)
+   - 最小化到托盘
+   - 窗口关闭不退出 (后台运行)
 
 ### User Interactions
 
-- 点击"开始"按钮 → 计时开始，按钮变为"暂停"
-- 点击"暂停"按钮 → 计时暂停，按钮变为"继续"
-- 点击"重置"按钮 → 计时归零，显示初始时间
-- 点击模式tab → 切换模式，重置计时器
-- 计时结束 → 播放提示音 + 发送通知 + 自动切换到下一模式
+- 搜索框输入 → 实时过滤列表
+- 点击记录 → 复制内容到剪贴板
+- 双击记录 → 复制并模拟粘贴
+- 点击固定图标 → 切换固定状态
+- 点击删除 → 删除记录 (带确认)
+- 托盘左键 → 显示/隐藏窗口
+- 托盘右键 → 弹出菜单
+- 窗口关闭按钮 → 最小化到托盘
 
 ### Edge Cases
 
-- 页面刷新/关闭: 保存当前状态，重新打开恢复
-- 通知权限被拒绝: 仅播放提示音
-- 后台运行: 使用 Web Worker 确保计时准确
-- 跨天: 每日0点重置今日统计
+- 大量文本: 预览限制显示，超长完整存储
+- 敏感内容: 不自动过滤 (用户手动管理)
+- 离线状态: 完全正常 (本地应用)
+- 首次运行: 显示引导提示
+- 崩溃恢复: 从磁盘恢复历史
 
 ## 4. Acceptance Criteria
 
 ### Visual Checkpoints
 
-- [ ] 窗口以深色主题显示，色彩符合规格
-- [ ] 计时器数字清晰可见，格式正确 (MM:SS)
-- [ ] 圆形进度环随时间平滑减少
-- [ ] 模式切换时有颜色过渡动画
-- [ ] 按钮悬停有放大效果
-- [ ] 番茄进度点正确显示
+- [ ] 深色主题正确显示，色彩符合规格
+- [ ] 搜索框获得焦点时有蓝色边框
+- [ ] 列表项悬停有背景变化
+- [ ] 固定项有绿色左边框标记
+- [ ] 新条目有淡入动画
+- [ ] 托盘图标正确显示
 
 ### Functional Checkpoints
 
-- [ ] 点击开始后计时正常运行
-- [ ] 暂停后可以继续计时
-- [ ] 重置后时间回到初始值
-- [ ] 模式切换正常工作
-- [ ] 计时结束发送系统通知
-- [ ] 番茄数正确累加
-- [ ] 数据本地保存，刷新后保持
-- [ ] 窗口可调整大小
-- [ ] 关闭/重新打开应用状态恢复
+- [ ] 复制内容后自动记录到历史
+- [ ] 记录按时间倒序排列
+- [ ] 搜索可以过滤内容
+- [ ] 点击记录可复制到剪贴板
+- [ ] 固定项不会被自动删除
+- [ ] 窗口关闭最小化到托盘
+- [ ] 托盘菜单功能正常
+- [ ] 数据重启后持久保存
+
+### Technical Checkpoints
+
+- [ ] 使用 Python + tkinter 构建
+- [ ] 打包为可执行文件 (.exe)
+- [ ] 应用体积轻量 (<15MB)
+- [ ] 内存占用低 (<80MB)

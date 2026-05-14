@@ -1,0 +1,8 @@
+# ClipTray Dependencies
+# Python 内置库，无需额外安装
+# tkinter, threading, json, os, datetime, collections
+
+# 可选依赖（增强功能）
+# pystray >= 0.19.5     # 系统托盘支持
+# Pillow >= 9.0.0       # 托盘图标支持
+# keyboard >= 0.13.5    # 模拟按键支持
