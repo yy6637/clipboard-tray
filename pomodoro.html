@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>番茄时钟 - Pomodoro Timer</title>
+  <style>
+    :root {
+      --bg-primary: #1a1a2e;
+      --bg-secondary: #16213e;
+      --bg-card: #0f3460;
+      --accent-work: #e94560;
+      --accent-short: #0f9b6e;
+      --accent-long: #5b6ee1;
+      --text-primary: #eaeaea;
+      --text-secondary: #8b8b9a;
+      --timer-text: #ffffff;
+      --current-accent: var(--accent-work);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-secondary);
+      padding: 6px;
+      border-radius: 12px;
+    }
+
+    .mode-tab {
+      padding: 10px 20px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .mode-tab.active {
+      color: var(--text-primary);
+      background: var(--current-accent);
+    }
+
+    .mode-tab:hover:not(.active) {
+      color: var(--text-primary);
+    }
+
+    .timer-container {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-ring {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring-bg {
+      fill: none;
+      stroke: var(--bg-secondary);
+      stroke-width: 8;
+    }
+
+    .progress-ring-fill {
+      fill: none;
+      stroke: var(--current-accent);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+      filter: drop-shadow(0 0 8px var(--current-accent));
+    }
+
+    .timer-display {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .timer-time {
+      font-size: 72px;
+      font-weight: 700;
+      color: var(--timer-text);
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .timer-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .tomato-progress {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .tomato-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: 2px solid var(--text-secondary);
+      transition: all 0.3s ease;
+    }
+
+    .tomato-dot.completed {
+      background: var(--accent-work);
+      border-color: var(--accent-work);
+    }
+
+    .controls {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--current-accent);
+      color: white;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 24px rgba(233, 69, 96, 0.4);
+    }
+
+    .btn-secondary {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-primary);
+      background: var(--bg-card);
+    }
+
+    .stats-panel {
+      width: 100%;
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--current-accent);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border-radius: 12px;
+    }
+
+    .settings-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .toggle {
+      width: 48px;
+      height: 26px;
+      background: var(--bg-card);
+      border-radius: 13px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .toggle.active {
+      background: var(--current-accent);
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s ease;
+    }
+
+    .toggle.active::after {
+      transform: translateX(22px);
+    }
+
+    .notification-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: var(--accent-work);
+      color: white;
+      text-align: center;
+      padding: 12px;
+      font-size: 14px;
+      transform: translateY(-100%);
+      transition: transform 0.3s ease;
+      z-index: 100;
+    }
+
+    .notification-banner.show {
+      transform: translateY(0);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .timer-running .timer-time {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @media (display-mode: standalone) {
+      body {
+        padding-top: env(safe-area-inset-top);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="notification-banner" id="notificationBanner">
+    时间到！是时候休息一下了
+  </div>
+
+  <div class="app-container">
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="work">工作</button>
+      <button class="mode-tab" data-mode="shortBreak">短休息</button>
+      <button class="mode-tab" data-mode="longBreak">长休息</button>
+    </div>
+
+    <div class="timer-container">
+      <svg class="progress-ring" viewBox="0 0 280 280">
+        <circle class="progress-ring-bg" cx="140" cy="140" r="130"/>
+        <circle class="progress-ring-fill" cx="140" cy="140" r="130"
+                stroke-dasharray="816.81" stroke-dashoffset="0"
+                id="progressRing"/>
+      </svg>
+      <div class="timer-display">
+        <div class="timer-time" id="timerDisplay">25:00</div>
+        <div class="timer-label" id="timerLabel">专注工作</div>
+      </div>
+    </div>
+
+    <div class="tomato-progress" id="tomatoProgress">
+      <div class="tomato-dot"></div>
+      <div class="tomato-dot"></div>
+      <div class="tomato-dot"></div>
+      <div class="tomato-dot"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-secondary" id="resetBtn" title="重置">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button class="btn btn-primary" id="startBtn" title="开始">
+        <svg id="playIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        <svg id="pauseIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+          <rect x="6" y="4" width="4" height="16"/>
+          <rect x="14" y="4" width="4" height="16"/>
+        </svg>
+      </button>
+      <button class="btn btn-secondary" id="skipBtn" title="跳过">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 4 15 12 5 20 5 4"/>
+          <line x1="19" y1="5" x2="19" y2="19"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="stats-panel">
+      <div class="stat-item">
+        <div class="stat-value" id="todayTomatoes">0</div>
+        <div class="stat-label">今日番茄</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="weekTomatoes">0</div>
+        <div class="stat-label">本周番茄</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="totalMinutes">0</div>
+        <div class="stat-label">总分钟数</div>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <span class="settings-label">桌面通知</span>
+      <div class="toggle active" id="notificationToggle"></div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      work: { duration: 25 * 60, label: '专注工作', accent: '#e94560' },
+      shortBreak: { duration: 5 * 60, label: '短休息', accent: '#0f9b6e' },
+      longBreak: { duration: 15 * 60, label: '长休息', accent: '#5b6ee1' }
+    };
+
+    const STORAGE_KEY = 'pomodoro_data';
+    const CIRCUMFERENCE = 2 * Math.PI * 130;
+
+    let state = {
+      mode: 'work',
+      remaining: MODES.work.duration,
+      isRunning: false,
+      startTime: null,
+      pausedAt: null,
+      completedPomodoros: 0,
+      todayPomodoros: 0,
+      weekPomodoros: 0,
+      totalMinutes: 0,
+      lastDate: null,
+      lastWeekStart: null,
+      notificationsEnabled: true,
+      worker: null
+    };
+
+    const elements = {
+      timerDisplay: document.getElementById('timerDisplay'),
+      timerLabel: document.getElementById('timerLabel'),
+      progressRing: document.getElementById('progressRing'),
+      startBtn: document.getElementById('startBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      skipBtn: document.getElementById('skipBtn'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      notificationBanner: document.getElementById('notificationBanner'),
+      todayTomatoes: document.getElementById('todayTomatoes'),
+      weekTomatoes: document.getElementById('weekTomatoes'),
+      totalMinutes: document.getElementById('totalMinutes'),
+      notificationToggle: document.getElementById('notificationToggle'),
+      tomatoProgress: document.getElementById('tomatoProgress'),
+      modeTabs: document.querySelectorAll('.mode-tab')
+    };
+
+    function initWorker() {
+      if (state.worker) {
+        state.worker.terminate();
+      }
+
+      const workerCode = `
+        let timerId = null;
+        let remaining = 0;
+
+        self.onmessage = function(e) {
+          if (e.data.action === 'start') {
+            remaining = e.data.remaining;
+            if (timerId) clearInterval(timerId);
+            timerId = setInterval(() => {
+              remaining--;
+              self.postMessage({ type: 'tick', remaining: remaining });
+              if (remaining <= 0) {
+                clearInterval(timerId);
+                self.postMessage({ type: 'complete' });
+              }
+            }, 1000);
+          } else if (e.data.action === 'pause') {
+            if (timerId) {
+              clearInterval(timerId);
+              timerId = null;
+            }
+            self.postMessage({ type: 'paused', remaining: remaining });
+          }
+        };
+      `;
+
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      state.worker = new Worker(URL.createObjectURL(blob));
+
+      state.worker.onmessage = function(e) {
+        if (e.data.type === 'tick') {
+          state.remaining = e.data.remaining;
+          updateDisplay();
+        } else if (e.data.type === 'complete') {
+          handleComplete();
+        }
+      };
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+        state.completedPomodoros = data.completedPomodoros || 0;
+        state.todayPomodoros = data.todayPomodoros || 0;
+        state.weekPomodoros = data.weekPomodoros || 0;
+        state.totalMinutes = data.totalMinutes || 0;
+        state.lastDate = data.lastDate;
+        state.lastWeekStart = data.lastWeekStart;
+        state.notificationsEnabled = data.notificationsEnabled !== false;
+
+        checkDateReset();
+      }
+
+      updateStats();
+      updateNotificationToggle();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        completedPomodoros: state.completedPomodoros,
+        todayPomodoros: state.todayPomodoros,
+        weekPomodoros: state.weekPomodoros,
+        totalMinutes: state.totalMinutes,
+        lastDate: new Date().toDateString(),
+        lastWeekStart: getWeekStart().toISOString(),
+        notificationsEnabled: state.notificationsEnabled
+      }));
+    }
+
+    function getWeekStart() {
+      const now = new Date();
+      const dayOfWeek = now.getDay();
+      const diff = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+      return new Date(now.setDate(diff));
+    }
+
+    function checkDateReset() {
+      const today = new Date().toDateString();
+
+      if (state.lastDate !== today) {
+        state.todayPomodoros = 0;
+      }
+
+      const weekStart = getWeekStart();
+      if (!state.lastWeekStart || new Date(state.lastWeekStart) < weekStart) {
+        state.weekPomodoros = 0;
+      }
+    }
+
+    function updateDisplay() {
+      const minutes = Math.floor(state.remaining / 60);
+      const seconds = state.remaining % 60;
+      elements.timerDisplay.textContent =
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+      const mode = MODES[state.mode];
+      const progress = state.remaining / mode.duration;
+      const offset = CIRCUMFERENCE * (1 - progress);
+      elements.progressRing.style.strokeDashoffset = offset;
+    }
+
+    function updateStats() {
+      elements.todayTomatoes.textContent = state.todayPomodoros;
+      elements.weekTomatoes.textContent = state.weekPomodoros;
+      elements.totalMinutes.textContent = state.totalMinutes;
+    }
+
+    function updateTomatoProgress() {
+      const dots = elements.tomatoProgress.querySelectorAll('.tomato-dot');
+      const progress = state.completedPomodoros % 4;
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('completed', i < progress);
+      });
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const modeData = MODES[mode];
+
+      document.documentElement.style.setProperty('--current-accent', modeData.accent);
+      elements.timerLabel.textContent = modeData.label;
+      elements.remaining = modeData.duration;
+
+      elements.modeTabs.forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.mode === mode);
+      });
+
+      if (!state.isRunning) {
+        updateDisplay();
+      }
+    }
+
+    function startTimer() {
+      state.isRunning = true;
+      elements.startBtn.classList.add('timer-running');
+
+      elements.playIcon.style.display = 'none';
+      elements.pauseIcon.style.display = 'block';
+
+      if (state.worker) {
+        state.worker.postMessage({
+          action: 'start',
+          remaining: state.remaining
+        });
+      }
+
+      saveState();
+    }
+
+    function pauseTimer() {
+      state.isRunning = false;
+      elements.startBtn.classList.remove('timer-running');
+
+      elements.playIcon.style.display = 'block';
+      elements.pauseIcon.style.display = 'none';
+
+      if (state.worker) {
+        state.worker.postMessage({ action: 'pause' });
+      }
+
+      saveState();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      state.remaining = MODES[state.mode].duration;
+      updateDisplay();
+    }
+
+    function skipTimer() {
+      pauseTimer();
+      handleComplete();
+    }
+
+    function handleComplete() {
+      pauseTimer();
+
+      const banner = elements.notificationBanner;
+      banner.textContent = state.mode === 'work'
+        ? '🎉 工作完成！休息一下吧'
+        : '⏰ 休息结束！开始新的专注';
+      banner.classList.add('show');
+
+      if (state.mode === 'work') {
+        state.completedPomodoros++;
+        state.todayPomodoros++;
+        state.weekPomodoros++;
+        state.totalMinutes += MODES.work.duration / 60;
+
+        if (state.notificationsEnabled) {
+          sendNotification('工作完成！', '是时候休息一下了');
+        }
+      } else {
+        if (state.notificationsEnabled) {
+          sendNotification('休息结束！', '准备开始新的专注周期');
+        }
+      }
+
+      updateStats();
+      updateTomatoProgress();
+      saveState();
+
+      const nextMode = state.mode === 'work'
+        ? (state.completedPomodoros % 4 === 0 ? 'longBreak' : 'shortBreak')
+        : 'work';
+
+      setTimeout(() => {
+        banner.classList.remove('show');
+        setMode(nextMode);
+      }, 2000);
+    }
+
+    function sendNotification(title, body) {
+      if (!state.notificationsEnabled) return;
+
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body, icon: '🍅' });
+      } else if (Notification.permission !== 'denied') {
+        Notification.requestPermission().then(permission => {
+          if (permission === 'granted') {
+            new Notification(title, { body, icon: '🍅' });
+          }
+        });
+      }
+    }
+
+    function playNotificationSound() {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.5);
+    }
+
+    function updateNotificationToggle() {
+      elements.notificationToggle.classList.toggle('active', state.notificationsEnabled);
+    }
+
+    elements.startBtn.addEventListener('click', () => {
+      if (state.isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    elements.resetBtn.addEventListener('click', resetTimer);
+    elements.skipBtn.addEventListener('click', skipTimer);
+
+    elements.modeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        if (!state.isRunning) {
+          setMode(tab.dataset.mode);
+        }
+      });
+    });
+
+    elements.notificationToggle.addEventListener('click', () => {
+      state.notificationsEnabled = !state.notificationsEnabled;
+      updateNotificationToggle();
+      saveState();
+
+      if (state.notificationsEnabled && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    });
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    initWorker();
+    loadState();
+    setMode('work');
+    updateDisplay();
+    updateTomatoProgress();
+  </script>
+</body>
+</html>
